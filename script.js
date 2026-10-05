@@ -1042,41 +1042,92 @@ function initMusicPlayer() {
     });
 
     function searchMusic(query) {
-        const q = query.toLowerCase().replace(/[^a-z0-9\s]/g, '');
-        const matches = [];
+        if (query.length < 2) return;
         
-        for (const [name, id] of Object.entries(songs)) {
-            if (name.includes(q) || q.includes(name) || q.split(' ').some(w => name.includes(w) && w.length > 2)) {
-                matches.push({ name, id });
-            }
-        }
-
-        if (matches.length > 0) {
-            searchResults.innerHTML = matches.slice(0, 6).map(m => 
-                `<div class="track-item" data-video="${m.id}"><span class="track-name">▶ ${m.name.replace(/\b\w/g, c => c.toUpperCase())}</span><button class="play-btn">▶</button></div>`
-            ).join('');
-        } else {
-            const suggestions = Object.entries(songs).sort(() => Math.random() - 0.5).slice(0, 6);
-            searchResults.innerHTML = `<div class="no-results">No match for "${query}". Try these:</div>` +
-                suggestions.map(([name, id]) => 
-                    `<div class="track-item" data-video="${id}"><span class="track-name">▶ ${name.replace(/\b\w/g, c => c.toUpperCase())}</span><button class="play-btn">▶</button></div>`
+        // Hide the default tracks when searching
+        tracksContainer.style.display = 'none';
+        searchResults.innerHTML = '<div class="searching">🔍 Searching YouTube...</div>';
+        
+        // Use YouTube's search suggestions via a proxy or direct search
+        searchYouTube(query);
+    }
+    
+    async function searchYouTube(query) {
+        // Hide default tracks
+        tracksContainer.style.display = 'none';
+        
+        try {
+            // Use Invidious API (free YouTube frontend) for search
+            const response = await fetch(`https://inv.nadeko.net/api/v1/search?q=${encodeURIComponent(query + ' music')}&type=video`);
+            const data = await response.json();
+            
+            if (data && data.length > 0) {
+                const results = data.slice(0, 8).map(video => ({
+                    title: video.title,
+                    id: video.videoId,
+                    author: video.author
+                }));
+                
+                searchResults.innerHTML = results.map(r => 
+                    `<div class="track-item" data-video="${r.id}">
+                        <span class="track-name">${r.title.substring(0, 50)}${r.title.length > 50 ? '...' : ''}</span>
+                        <span class="track-artist">${r.author}</span>
+                        <button class="play-btn">▶</button>
+                    </div>`
                 ).join('');
+            } else {
+                searchResults.innerHTML = '<div class="no-results">No results found. Try different keywords.</div>';
+            }
+        } catch (error) {
+            // Fallback to local database if API fails
+            const q = query.toLowerCase().replace(/[^a-z0-9\s]/g, '');
+            const matches = [];
+            
+            for (const [name, id] of Object.entries(songs)) {
+                if (name.includes(q) || q.includes(name) || q.split(' ').some(w => name.includes(w) && w.length > 2)) {
+                    matches.push({ name, id });
+                }
+            }
+
+            if (matches.length > 0) {
+                searchResults.innerHTML = matches.slice(0, 6).map(m => 
+                    `<div class="track-item" data-video="${m.id}"><span class="track-name">${m.name.replace(/\b\w/g, c => c.toUpperCase())}</span><button class="play-btn">▶</button></div>`
+                ).join('');
+            } else {
+                searchResults.innerHTML = `<div class="no-results">No match for "${query}". Try another search.</div>`;
+            }
         }
     }
 
     searchInput.addEventListener('focus', () => {
+        // Hide default tracks when user focuses on search
+        tracksContainer.style.display = 'none';
         if (!searchInput.value) {
-            const suggestions = Object.entries(songs).sort(() => Math.random() - 0.5).slice(0, 6);
-            searchResults.innerHTML = `<div class="suggestions-title">🎵 Try these songs:</div>` +
-                suggestions.map(([name, id]) => 
-                    `<div class="track-item" data-video="${id}"><span class="track-name">▶ ${name.replace(/\b\w/g, c => c.toUpperCase())}</span><button class="play-btn">▶</button></div>`
-                ).join('');
+            searchResults.innerHTML = '<div class="search-hint">🎵 Type any song name - Nepali, Hindi, English, any language!</div>';
         }
     });
+    
+    searchInput.addEventListener('blur', () => {
+        // Show default tracks again if search is empty after a delay
+        setTimeout(() => {
+            if (!searchInput.value && !searchResults.querySelector('.track-item')) {
+                tracksContainer.style.display = 'block';
+                searchResults.innerHTML = '';
+            }
+        }, 300);
+    });
 
+    let searchTimeout;
     searchInput.addEventListener('input', () => {
-        if (searchInput.value.length >= 2) searchMusic(searchInput.value);
-        else if (!searchInput.value) searchResults.innerHTML = '';
+        // Always hide default tracks when typing
+        tracksContainer.style.display = 'none';
+        
+        clearTimeout(searchTimeout);
+        if (searchInput.value.length >= 2) {
+            searchTimeout = setTimeout(() => searchMusic(searchInput.value), 300);
+        } else if (!searchInput.value) {
+            searchResults.innerHTML = '<div class="search-hint">🎵 Type any song name - Nepali, Hindi, English, any language!</div>';
+        }
     });
 
     searchBtn.addEventListener('click', () => { if (searchInput.value.trim()) searchMusic(searchInput.value.trim()); });

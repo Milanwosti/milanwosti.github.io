@@ -915,6 +915,17 @@ body.light-mode .theme-toggle {
     background: var(--gray-800);
 }
 
+.btn-resume {
+    background: linear-gradient(135deg, #1a5f2a, #0d3d18);
+    color: var(--white);
+    border: 1px solid #2a7f3a;
+    width: 100%;
+}
+
+.btn-resume:hover {
+    background: linear-gradient(135deg, #2a7f3a, #1a5f2a);
+}
+
 .contact-buttons {
     display: flex;
     flex-direction: column;
@@ -1571,6 +1582,46 @@ body.light-mode .theme-toggle {
     color: var(--gray-500);
     font-size: 0.875rem;
     padding: 2rem;
+}
+
+.channel-promo {
+    display: block;
+    text-align: center;
+    color: #a855f7;
+    font-size: 0.9rem;
+    padding: 1.5rem;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    background: rgba(168, 85, 247, 0.1);
+    margin: 0.5rem;
+}
+
+.channel-promo:hover {
+    background: rgba(168, 85, 247, 0.2);
+    color: #c084fc;
+    transform: scale(1.02);
+}
+
+.search-hint {
+    text-align: center;
+    color: var(--gray-400);
+    font-size: 0.85rem;
+    padding: 1.5rem;
+}
+
+.searching {
+    text-align: center;
+    color: var(--gray-400);
+    font-size: 0.85rem;
+    padding: 1.5rem;
+}
+
+.track-artist {
+    font-size: 0.7rem;
+    color: var(--gray-500);
+    display: block;
+    margin-top: 0.25rem;
 }
 
 .youtube-player iframe {
